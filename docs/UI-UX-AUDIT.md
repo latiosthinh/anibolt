@@ -1,4 +1,4 @@
-﻿# AnimeTV UI/UX audit and fixes
+# AnimeTV UI/UX audit and fixes
 
 Verified on the existing Android TV emulator (`emulator-5554`, Android 14 / API 34, 1920 × 1080, density 320). Screenshots were captured from the running app and inspected during implementation; they are not mockups.
 
