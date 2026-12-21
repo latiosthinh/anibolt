@@ -13,9 +13,16 @@ import java.util.concurrent.TimeUnit
 
 object HhpandaScraper {
 
-    private const val REAL_URL = "https://hhpanda.st"
+    private const val REAL_URL = SiteConfig.BASE_URL
     const val SUGGEST_MIN_CHARS = 3
-    private const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    private const val USER_AGENT = SiteConfig.USER_AGENT
+
+    /** Series pages seen in the last few minutes, so going back and forth between details screens is instant. */
+    private const val DETAIL_CACHE_SIZE = 16
+    private const val DETAIL_CACHE_MS = 5 * 60_000L
+    private val detailCache = object : LinkedHashMap<String, Pair<Long, AnimeDetail>>(DETAIL_CACHE_SIZE, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, AnimeDetail>>?) = size > DETAIL_CACHE_SIZE
+    }
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -34,13 +41,19 @@ object HhpandaScraper {
             .header("Accept-Language", "vi,en-US;q=0.7,en;q=0.3")
             .build()
         return client.newCall(req).execute().use { resp ->
-            check(resp.isSuccessful) { "Content unavailable (${resp.code})" }
+            if (!resp.isSuccessful) throw HttpStatusException(resp.code, "Content")
             Jsoup.parse(resp.body?.string() ?: throw Exception("Empty response"), url)
         }
     }
 
     fun fetchDetail(slug: String): AnimeDetail {
-        val url = "$REAL_URL/$slug"
+        val now = System.currentTimeMillis()
+        synchronized(detailCache) { detailCache[slug] }?.let { (at, detail) -> if (now - at < DETAIL_CACHE_MS) return detail }
+        return loadDetail(slug).also { detail -> synchronized(detailCache) { detailCache[slug] = now to detail } }
+    }
+
+    private fun loadDetail(slug: String): AnimeDetail {
+        val url = SiteConfig.seriesUrl(slug)
         val doc = fetch(url)
 
         val title = doc.selectFirst("h1.movie_name")?.text()?.trim().orEmpty()
@@ -119,7 +132,7 @@ object HhpandaScraper {
             .header("X-Requested-With", "XMLHttpRequest")
             .build()
         val html = client.newCall(req).execute().use { resp ->
-            check(resp.isSuccessful) { "Suggestions unavailable (${resp.code})" }
+            if (!resp.isSuccessful) throw HttpStatusException(resp.code, "Suggestions")
             resp.body?.string().orEmpty()
         }
         return Jsoup.parseBodyFragment(html, REAL_URL).select("li a[href]").mapNotNull { link ->
@@ -152,9 +165,9 @@ object HhpandaScraper {
     private fun fetchListingPage(url: String, page: Int): ListingPage {
         val doc = try {
             fetch(url)
-        } catch (e: IllegalStateException) {
+        } catch (e: HttpStatusException) {
             // Past the last page WordPress answers 404: an empty page, not a failure.
-            if (page > 1 && e.message?.contains("(404)") == true) return ListingPage(emptyList(), page, page - 1)
+            if (page > 1 && e.code == 404) return ListingPage(emptyList(), page, page - 1)
             throw e
         }
         val items = parseListing(doc)

@@ -13,6 +13,7 @@ import androidx.leanback.widget.*
 import androidx.lifecycle.lifecycleScope
 import com.animetv.model.Anime
 import com.animetv.scraper.HhpandaScraper
+import com.animetv.scraper.SiteConfig
 import com.animetv.ui.LoadingView
 import com.animetv.ui.NavRail
 import kotlinx.coroutines.CancellationException
@@ -203,16 +204,19 @@ class MainActivity : FragmentActivity() {
         /** Never hold the home screen longer than this; the row keeps its own loading card after. */
         private const val STARTUP_LOADER_MAX_MS = 8_000L
 
+        private fun curated(title: String, slug: String, poster: String, originalTitle: String = "") =
+            Anime(title, slug, SiteConfig.seriesUrl(slug), SiteConfig.uploadUrl(poster), originalTitle = originalTitle)
+
         // Titles match the provider's own Vietnamese names shown on the details screen.
         private val CURATED = listOf(
-            Anime("Tiên Nghịch", "tien-nghich", "https://hhpanda.st/tien-nghich", "https://hhpanda.st/wp-content/uploads/2024/10/tien-nghich-5-300x450.webp", originalTitle = "Xian Ni"),
-            Anime("Đấu Phá Thương Khung Phần 5", "dau-pha-thuong-khung-phan-5", "https://hhpanda.st/dau-pha-thuong-khung-phan-5", "https://hhpanda.st/wp-content/uploads/2024/10/Dau-Pha-Thuong-Khung-Phan-5-1-300x450.webp", originalTitle = "Fights Break Sphere"),
-            Anime("Mục Thần Ký", "muc-than-ky", "https://hhpanda.st/muc-than-ky", "https://hhpanda.st/wp-content/uploads/2024/10/Muc-Than-Ky-12-hhkungfu-300x450.webp"),
-            Anime("Thế Giới Hoàn Mỹ", "the-gioi-hoan-my", "https://hhpanda.st/the-gioi-hoan-my", "https://hhpanda.st/wp-content/uploads/2024/10/the-gioi-hoan-my-256-300x450.webp"),
-            Anime("Phàm Nhân Tu Tiên", "pham-nhan-tu-tien", "https://hhpanda.st/pham-nhan-tu-tien", "https://hhpanda.st/wp-content/uploads/2024/10/Pham-Nhan-Tu-Tien-300x450.webp"),
-            Anime("Già Thiên", "gia-thien", "https://hhpanda.st/gia-thien", "https://hhpanda.st/wp-content/uploads/2024/10/gia-thien-292-300x450.webp"),
-            Anime("Thôn Phệ Tinh Không Phần 2", "thon-phe-tinh-khong-phan-2", "https://hhpanda.st/thon-phe-tinh-khong-phan-2", "https://hhpanda.st/wp-content/uploads/2024/10/thon-phe-tinh-khong-phan-2-295-300x450.webp"),
-            Anime("Đấu La Đại Lục 2: Tuyệt Thế Đường Môn", "dau-la-dai-luc-2-tuyet-the-duong-mon", "https://hhpanda.st/dau-la-dai-luc-2-tuyet-the-duong-mon", "https://hhpanda.st/wp-content/uploads/2024/10/dau-la-dai-luc-2-tuyet-the-duong-mon-210.jpg"),
+            curated("Tiên Nghịch", "tien-nghich", "2024/10/tien-nghich-5-300x450.webp", originalTitle = "Xian Ni"),
+            curated("Đấu Phá Thương Khung Phần 5", "dau-pha-thuong-khung-phan-5", "2024/10/Dau-Pha-Thuong-Khung-Phan-5-1-300x450.webp", originalTitle = "Fights Break Sphere"),
+            curated("Mục Thần Ký", "muc-than-ky", "2024/10/Muc-Than-Ky-12-hhkungfu-300x450.webp"),
+            curated("Thế Giới Hoàn Mỹ", "the-gioi-hoan-my", "2024/10/the-gioi-hoan-my-256-300x450.webp"),
+            curated("Phàm Nhân Tu Tiên", "pham-nhan-tu-tien", "2024/10/Pham-Nhan-Tu-Tien-300x450.webp"),
+            curated("Già Thiên", "gia-thien", "2024/10/gia-thien-292-300x450.webp"),
+            curated("Thôn Phệ Tinh Không Phần 2", "thon-phe-tinh-khong-phan-2", "2024/10/thon-phe-tinh-khong-phan-2-295-300x450.webp"),
+            curated("Đấu La Đại Lục 2: Tuyệt Thế Đường Môn", "dau-la-dai-luc-2-tuyet-the-duong-mon", "2024/10/dau-la-dai-luc-2-tuyet-the-duong-mon-210.jpg"),
         )
     }
 }
