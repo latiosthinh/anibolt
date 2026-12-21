@@ -197,7 +197,7 @@ class DetailsActivity : Activity() {
     }
 
     /**
-     * Long series (more than [PAGINATE_OVER] episodes) are split into ranges of [PAGE_SIZE] (1–10, 11–20, …)
+     * Long series (more than [PAGINATE_OVER] episodes) are split into ranges of [PAGE_SIZE] (1–20, 21–40, …), two rows of [COLUMNS] each,
      * so a viewer can jump to any part of the series instead of walking the whole grid.
      */
     private fun showEpisodes(preferHistory: Boolean = true) {
@@ -285,7 +285,7 @@ class DetailsActivity : Activity() {
 
     companion object {
         const val COLUMNS = 10
-        private const val PAGE_SIZE = 10
+        private const val PAGE_SIZE = 20
         private const val PAGINATE_OVER = 20
     }
 }
