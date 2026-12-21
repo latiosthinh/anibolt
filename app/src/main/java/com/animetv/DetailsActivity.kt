@@ -1,4 +1,4 @@
-﻿package com.animetv
+package com.animetv
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -174,12 +174,15 @@ class DetailsActivity : Activity() {
     private fun showHistory(moveFocus: Boolean) {
         val slug = anime?.slug ?: return
         val latest = episodes.maxByOrNull { it.number } ?: return
-        val last = WatchHistory.get(this, slug)?.episode
-        val lastEpisode = episodes.firstOrNull { it.number == last }
+        val entry = WatchHistory.get(this, slug)
+        val lastEpisode = episodes.firstOrNull { it.number == entry?.episode }
         epAdapter.lastWatched = lastEpisode?.number
         val wasOnButton = resume.hasFocus() || watch.hasFocus()
-        if (lastEpisode != null && lastEpisode.number != latest.number) {
-            resume.text = getString(R.string.action_resume, lastEpisode.number)
+        // Half-watched counts too, even when it is the newest episode.
+        val resumeAt = entry?.resumeAt ?: 0
+        if (lastEpisode != null && (lastEpisode.number != latest.number || resumeAt > 0)) {
+            resume.text = if (resumeAt > 0) getString(R.string.action_resume_at, lastEpisode.number, resumeAt / 60, resumeAt % 60)
+            else getString(R.string.action_resume, lastEpisode.number)
             resume.setOnClickListener { playEpisode(lastEpisode) }
             resume.visibility = View.VISIBLE
             watch.nextFocusLeftId = resume.id

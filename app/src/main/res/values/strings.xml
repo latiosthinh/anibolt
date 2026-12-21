@@ -58,6 +58,7 @@
     <string name="action_unavailable">Không có tập</string>
     <string name="action_latest">Tập mới nhất · %d</string>
     <string name="action_resume">Xem tiếp · Tập %d</string>
+    <string name="action_resume_at">Xem tiếp · Tập %1$d · %2$d:%3$02d</string>
     <string name="action_retry">Thử lại</string>
     <string name="order_newest">Mới nhất trước</string>
     <string name="order_oldest">Cũ nhất trước</string>
