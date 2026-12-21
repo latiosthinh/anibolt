@@ -605,7 +605,12 @@ class PlayerActivity : Activity() {
     }
     @Deprecated("Legacy activity back dispatch")
     override fun onBackPressed() {
-        if (customView != null) closeFullscreen() else super.onBackPressed()
+        // Back first hides the controls while an episode plays; the next Back leaves the player.
+        when {
+            customView != null -> closeFullscreen()
+            controls.visibility == View.VISIBLE && !failed && pageReady -> hideControls()
+            else -> super.onBackPressed()
+        }
     }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(EXTRA_INDEX, index)
