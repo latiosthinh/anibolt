@@ -91,30 +91,33 @@ AniBolt appears on the TV home screen with its own launcher banner.
 
 ## 🧱 How it works
 
-AniBolt scrapes the provider's catalog pages natively and keeps the provider's **own video player** inside a WebView, dressed up as a native TV player.
+AniBolt uses the same TV screens as CineBolt (home, categories, search, details, saved), with anime from the provider and its own colours. Episodes still play in the provider's **own video player** inside a WebView, dressed up as a native TV player.
 
 ```
-┌──────────────── Native (Kotlin + Leanback) ───────────────┐        ┌──── WebView ────┐
-│ MainActivity     home rows + left menu (NavRail)          │        │ provider player │
-│ SearchActivity   search · genre · "Mới cập nhật" listings │ ─────► │  + injected JS  │
-│ DetailsActivity  synopsis, ranges, episode grid           │        │ tv-player.js    │
-│ PlayerActivity   native controls ◄── postMessage ─────────┼────────┤ player-only.js  │
-│ HhpandaScraper   OkHttp + Jsoup → Anime / Episode models  │        │ no-native-...js │
-└───────────────────────────────────────────────────────────┘        └─────────────────┘
+┌──── WebView (ui/, same screens as CineBolt) ────┐   AniBolt.play()   ┌──── PlayerActivity ────┐
+│ home · Mới cập nhật · Tu Tiên · Huyền Huyễn     │ ─────────────────► │ provider player        │
+│ search · details (episode pages of 20) · saved  │ ◄── watch history ─┤ + tv-player.js         │
+└──────────────── fetch 127.0.0.1:7002 ───────────┘                    └────────────────────────┘
+                     │
+        web/AniServer (NanoHTTPD) → web/AniApi → scraper/HhpandaScraper (OkHttp + Jsoup)
 ```
 
-- **Scraping**: `scraper/HhpandaScraper.kt` reads listings, details, live search and the page count from the site's WordPress pagination.
+- **Screens**: `ui/` holds CineBolt's screens with AniBolt's data, tabs and colours. `node scripts/sync-ui.cjs` copies them to `assets/web/`.
+- **Data**: `web/AniServer.kt` serves `/catalog/…` and `/meta/…` in CineBolt's format from `web/AniApi.kt`, which reads `scraper/HhpandaScraper.kt` (listings, details, search and the page count from the site's WordPress pagination).
 - **Player bridge**: `assets/tv-player.js` runs in every frame. It hides the embed's controls, autoplays only in the real player frame, and answers fixed `postMessage` commands (`toggle`, `seek:<s>`, `restart`…) with progress reports.
 - **Hardening**: `PlayerRequestFilter` returns an empty 204 for ad and analytics hosts. Timers pause in `onStop`. A killed renderer recreates the screen instead of crashing the app.
 
 ```
 app/src/main/
 ├── java/com/animetv/
-│   ├── MainActivity.kt · SearchActivity.kt · DetailsActivity.kt · CategoryActivity.kt · PlayerActivity.kt
+│   ├── MainActivity.kt          WebView host for the screens, bridge to the player
+│   ├── PlayerActivity.kt        provider player with native TV controls
+│   ├── web/                     AniServer + AniApi: anime data for the screens
 │   ├── AniBoltApp.kt            memory trimming when backgrounded
 │   ├── PlayerRequestFilter.kt   ad / analytics blocklist
 │   ├── WatchHistory.kt          last episode per series (SharedPreferences)
-│   ├── scraper/  model/  ui/    (NavRail, LoadingView, card views)
+│   ├── scraper/  model/  ui/    (LoadingView for the player)
+├── assets/web/                  the screens (copied from ui/)
 ├── assets/                      scripts injected into the player WebView
 └── res/                         layouts, vector icons, Vietnamese strings
 ```
@@ -125,7 +128,13 @@ app/src/main/
 # Unit tests for the injected player scripts (node:vm, fake DOM and frames)
 node scripts/test-player-controls.cjs
 
-# End-to-end D-pad suite over adb + uiautomator (Windows PowerShell)
+# The screens: anime shelves, search, the player bridge, watch history, assets in sync
+node scripts/sync-ui.cjs && node scripts/test-ui.cjs
+
+# The anime backend (JVM unit tests)
+./gradlew testDebugUnitTest
+
+# End-to-end D-pad suite over adb + uiautomator (Windows PowerShell); written for the old native screens, so it needs updating
 # ⚠ Runs `pm clear` first, which wipes the app's watch history on that device
 powershell -File scripts/test-tv-remote.ps1 -Serial 192.168.1.xxx:5555
 ```
