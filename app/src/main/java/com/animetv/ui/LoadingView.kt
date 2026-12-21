@@ -160,8 +160,6 @@ class LoadingView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         super.onDetachedFromWindow()
     }
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
     /** Indeterminate bar: an amber-to-orange segment sweeping over a zinc track. */
     private class SweepBar(context: Context) : View(context) {
         private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.tv_surface_high) }

@@ -15,6 +15,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.animetv.model.Anime
 import com.animetv.ui.LoadingView
+import com.animetv.ui.dp
 
 /** Keeps the provider's embedded player intact, with native controls for TV remotes. */
 class PlayerActivity : Activity() {
@@ -663,7 +664,6 @@ class PlayerActivity : Activity() {
         }
         super.onDestroy()
     }
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun color(id: Int) = androidx.core.content.ContextCompat.getColor(this, id)
 
     companion object {
