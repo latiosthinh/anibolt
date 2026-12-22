@@ -49,4 +49,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("androidx.webkit:webkit:1.9.0")
+    // Local server that hands the shared screens their anime data (same library as CineBolt's backend).
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
+
+    testImplementation("junit:junit:4.13.2")
 }

@@ -2,221 +2,144 @@ package com.animetv
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.KeyEvent
-import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
-import androidx.leanback.app.RowsSupportFragment
-import androidx.leanback.widget.*
-import androidx.lifecycle.lifecycleScope
-import com.animetv.model.Anime
 import com.animetv.scraper.HhpandaScraper
-import com.animetv.scraper.SiteConfig
-import com.animetv.ui.LoadingView
-import com.animetv.ui.NavRail
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.animetv.web.AniApi
+import com.animetv.web.AniServer
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.Executors
 
+/**
+ * Hosts the same screens as CineBolt (assets/web, copied from ui/ by scripts/sync-ui.cjs) with AniBolt's anime data
+ * from [AniServer]. Playing an episode hands over to the native [PlayerActivity], which knows how to drive hhpanda's
+ * player; what was watched comes back to the page from [WatchHistory] each time this screen returns.
+ */
 class MainActivity : FragmentActivity() {
+    private lateinit var webView: WebView
+    private val worker = Executors.newSingleThreadExecutor()
 
-    private val handler = Handler(Looper.getMainLooper())
-    private lateinit var rowsFragment: RowsSupportFragment
-    private lateinit var rail: NavRail
-    private val rowsAdapter = ArrayObjectAdapter(ListRowPresenter(FocusHighlight.ZOOM_FACTOR_SMALL, false).apply {
-        // qfilm rows are never dimmed; only the focused card changes.
-        shadowEnabled = false
-        selectEffectEnabled = false
-        // Leanback fades headers of unselected rows; qfilm section titles are always full white.
-        headerPresenter = object : RowHeaderPresenter() {
-            override fun onSelectLevelChanged(holder: ViewHolder) {
-                holder.view.alpha = 1f
-            }
-        }
-    })
-    private val posterPresenter = PosterCardPresenter()
-    private val updatedAdapter = ArrayObjectAdapter(ClassPresenterSelector().apply {
-        addClassPresenter(Anime::class.java, WideCardPresenter())
-        addClassPresenter(RowMessage::class.java, MessageCardPresenter())
-    })
-    private var continueRow: ListRow? = null
-    private var shownHistory: List<WatchEntry> = emptyList()
-    private var updatedJob: Job? = null
-    private lateinit var loader: LoadingView
-    private val endStartup = Runnable { finishStartup() }
-
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        // Cold start: cover the half-built home until the "Phim mới cập nhật" row arrives (or a time cap).
-        loader = LoadingView.attachTo(this)
-        if (savedInstanceState == null) {
-            loader.show(getString(R.string.home_loading), takeFocus = true)
-            handler.postDelayed(endStartup, STARTUP_LOADER_MAX_MS)
+        AniServer.start(AniApi())
+
+        webView = WebView(this).apply {
+            @Suppress("deprecation")
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                allowFileAccess = true
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                setSupportZoom(false)
+                builtInZoomControls = false
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = false
+            }
+            webChromeClient = WebChromeClient()
+            addJavascriptInterface(Bridge(), "AniBolt")
+            // Same colour as the page and splash, so there is no white frame before the first paint.
+            setBackgroundColor(0xFF090909.toInt())
+            isFocusable = true
+            isFocusableInTouchMode = true
+            requestFocus()
+            loadUrl("file:///android_asset/web/index.html?api=" + Uri.encode(AniServer.url))
         }
-        setupRail()
-        rowsFragment = supportFragmentManager.findFragmentById(R.id.rows_fragment) as RowsSupportFragment
-        setupRows()
-        // Let the rows fragment create its grid before attaching the adapter.
-        handler.post {
-            if (isDestroyed) return@post
-            rowsFragment.adapter = rowsAdapter
-            rowsFragment.setSelectedPosition(0, false)
-            if (!loader.isShowing) rowsFragment.view?.requestFocus()
+        setContentView(webView)
+    }
+
+    /** Called from the page (window.AniBolt). Methods run on a WebView thread, so UI work is posted. */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun showKeyboard() {
+            webView.post { getSystemService(InputMethodManager::class.java).showSoftInput(webView, InputMethodManager.SHOW_IMPLICIT) }
         }
-        loadUpdated()
+
+        /** [episode] 0 means "continue": the episode last opened for this series, or else the first one. */
+        @JavascriptInterface
+        fun play(slug: String, episode: Int, title: String, poster: String) {
+            if (!AniApi.SLUG.matches(slug)) return
+            worker.execute {
+                val detail = runCatching { HhpandaScraper.fetchDetail(slug) }.getOrNull()
+                val series = detail?.episodes?.distinctBy { it.number }?.sortedBy { it.number }.orEmpty()
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (series.isEmpty()) {
+                        Toast.makeText(this@MainActivity, R.string.player_state_failed, Toast.LENGTH_SHORT).show()
+                        return@runOnUiThread
+                    }
+                    val wanted = if (episode > 0) episode else WatchHistory.get(this@MainActivity, slug)?.episode ?: series.first().number
+                    val index = series.indexOfFirst { it.number == wanted }.takeIf { it >= 0 } ?: 0
+                    startActivity(Intent(this@MainActivity, PlayerActivity::class.java).apply {
+                        putStringArrayListExtra(PlayerActivity.EXTRA_URLS, ArrayList(series.map { it.url }))
+                        putExtra(PlayerActivity.EXTRA_NUMBERS, series.map { it.number }.toIntArray())
+                        putExtra(PlayerActivity.EXTRA_INDEX, index)
+                        putExtra(PlayerActivity.EXTRA_SLUG, slug)
+                        putExtra(PlayerActivity.EXTRA_TITLE, title.ifBlank { detail?.anime?.title.orEmpty() })
+                        putExtra(PlayerActivity.EXTRA_SERIES_URL, detail?.anime?.url.orEmpty())
+                        putExtra(PlayerActivity.EXTRA_POSTER, poster.ifBlank { detail?.anime?.posterUrl.orEmpty() })
+                    })
+                }
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        refreshContinueWatching()
-    }
-
-    private fun setupRail() {
-        // This screen is "Khám phá"; choosing it again returns to the rows.
-        rail = NavRail(this, R.id.nav_home) { rowsFragment.view?.requestFocus() }
-    }
-
-    private fun setupRows() {
-        rowsAdapter.add(ListRow(HeaderItem(ROW_UPDATED, getString(R.string.row_updated)), updatedAdapter))
-
-        // Curated discovery shelf; do not imply live popularity or release order.
-        val discoverAdapter = ArrayObjectAdapter(posterPresenter)
-        CURATED.forEach { discoverAdapter.add(it) }
-        rowsAdapter.add(ListRow(HeaderItem(ROW_DISCOVER, getString(R.string.row_discover)), discoverAdapter))
-
-        val genresAdapter = ArrayObjectAdapter(GenreCardPresenter())
-        CategoryActivity.GENRES.forEach { genresAdapter.add(it) }
-        rowsAdapter.add(ListRow(HeaderItem(ROW_GENRES, getString(R.string.row_genres)), genresAdapter))
-    }
-
-    /** qfilm's "Phim mới cập nhật" hero row, from the provider's recently-updated page. */
-    private fun loadUpdated() {
-        updatedJob?.cancel()
-        updatedAdapter.setItems(listOf(RowMessage(getString(R.string.row_loading))), null)
-        updatedJob = lifecycleScope.launch {
-            try {
-                val items = withContext(Dispatchers.IO) { HhpandaScraper.fetchUpdated() }
-                check(items.isNotEmpty())
-                // The row ends with a way into the full, paged list.
-                updatedAdapter.setItems(items.take(UPDATED_LIMIT) + RowMessage(getString(R.string.row_see_all)) { openUpdatedListing() }, null)
-                finishStartup()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                updatedAdapter.setItems(listOf(RowMessage(getString(R.string.row_failed)) { loadUpdated() }), null)
-                // The row itself explains the failure and offers Retry.
-                finishStartup()
-            }
+        webView.resumeTimers()
+        webView.onResume()
+        // The native player records what was watched; give the page the same "Xem tiếp" row and progress.
+        val list = JSONArray()
+        WatchHistory.recent(this).forEach {
+            list.put(JSONObject().put("slug", it.anime.slug).put("title", it.anime.title).put("poster", it.anime.posterUrl)
+                .put("episode", it.episode).put("pos", it.position).put("dur", it.duration).put("at", it.updatedAt))
         }
+        webView.evaluateJavascript("window.aniBoltHistory&&aniBoltHistory($list)", null)
     }
 
-    private fun openUpdatedListing() {
-        startActivity(Intent(this, SearchActivity::class.java).putExtra(SearchActivity.EXTRA_LISTING, SearchActivity.LISTING_UPDATED))
-    }
-
-    /** Hands the screen over from the startup loader to the rows. */
-    private fun finishStartup() {
-        handler.removeCallbacks(endStartup)
-        if (!loader.isShowing) return
-        loader.hide()
-        if (rowsFragment.adapter != null) rowsFragment.view?.requestFocus()
-        // Otherwise the pending adapter setup requests focus once the rows exist.
-    }
-
-    /** Shows series the viewer opened before, most recent first, at the top. */
-    private fun refreshContinueWatching() {
-        val history = WatchHistory.recent(this)
-        if (history == shownHistory) return
-        shownHistory = history
-        val existing = continueRow
-        when {
-            history.isEmpty() && existing != null -> {
-                rowsAdapter.remove(existing)
-                continueRow = null
-            }
-            history.isNotEmpty() && existing != null -> {
-                // Update in place so the selected row index does not shift.
-                (existing.adapter as ArrayObjectAdapter).setItems(history, null)
-            }
-            history.isNotEmpty() -> {
-                val adapter = ArrayObjectAdapter(posterPresenter).apply { addAll(0, history) }
-                continueRow = ListRow(HeaderItem(ROW_CONTINUE, getString(R.string.row_continue)), adapter).also { rowsAdapter.add(0, it) }
-                if (rowsFragment.adapter != null) rowsFragment.setSelectedPosition(0, false)
-            }
-        }
-    }
-
-    // Lint flags super.dispatchKeyEvent through ComponentActivity's restricted override; this is the public Activity API.
-    @SuppressLint("RestrictedApi")
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        // The startup loader holds focus and swallows D-pad keys; Back still leaves the app.
-        if (loader.isShowing) return super.dispatchKeyEvent(event)
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            val focused = currentFocus
-            when (event.keyCode) {
-                // Leaving the first card of a row opens the rail, as on qfilm's always-visible sidebar.
-                KeyEvent.KEYCODE_DPAD_LEFT -> if (focused != null && !rail.contains(focused) && isAtRowStart(focused)) {
-                    rail.focus()
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> if (focused != null && rail.contains(focused)) {
-                    rowsFragment.view?.requestFocus()
-                    return true
-                }
-            }
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
-    private fun isAtRowStart(view: View): Boolean {
-        var current: View? = view
-        while (current != null) {
-            if (current is HorizontalGridView) return current.selectedPosition <= 0
-            current = current.parent as? View
-        }
-        return true
-    }
-
-    @Deprecated("Legacy activity back dispatch")
-    override fun onBackPressed() {
-        // First Back returns to the menu; a second Back from the menu leaves the app.
-        val focused = currentFocus
-        if (!loader.isShowing && focused != null && !rail.contains(focused)) rail.focus() else super.onBackPressed()
+    override fun onPause() {
+        webView.onPause()
+        webView.pauseTimers()
+        super.onPause()
     }
 
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        rail.release()
+        worker.shutdownNow()
+        webView.loadUrl("about:blank")
+        webView.destroy()
+        if (isFinishing) AniServer.stop()
         super.onDestroy()
     }
 
-    companion object {
-        private const val ROW_UPDATED = 0L
-        private const val ROW_CONTINUE = 1L
-        private const val ROW_DISCOVER = 2L
-        private const val ROW_GENRES = 3L
-        private const val UPDATED_LIMIT = 16
-        /** Never hold the home screen longer than this; the row keeps its own loading card after. */
-        private const val STARTUP_LOADER_MAX_MS = 8_000L
+    // The WebView consumes OK on a keyboard-less (inputmode=none) field without telling the page, so announce it first.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
+            (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)
+        ) webView.evaluateJavascript("window.aniBoltOk&&aniBoltOk()", null)
+        return super.dispatchKeyEvent(event)
+    }
 
-        private fun curated(title: String, slug: String, poster: String, originalTitle: String = "") =
-            Anime(title, slug, SiteConfig.seriesUrl(slug), SiteConfig.uploadUrl(poster), originalTitle = originalTitle)
-
-        // Titles match the provider's own Vietnamese names shown on the details screen.
-        private val CURATED = listOf(
-            curated("Tiên Nghịch", "tien-nghich", "2024/10/tien-nghich-5-300x450.webp", originalTitle = "Xian Ni"),
-            curated("Đấu Phá Thương Khung Phần 5", "dau-pha-thuong-khung-phan-5", "2024/10/Dau-Pha-Thuong-Khung-Phan-5-1-300x450.webp", originalTitle = "Fights Break Sphere"),
-            curated("Mục Thần Ký", "muc-than-ky", "2024/10/Muc-Than-Ky-12-hhkungfu-300x450.webp"),
-            curated("Thế Giới Hoàn Mỹ", "the-gioi-hoan-my", "2024/10/the-gioi-hoan-my-256-300x450.webp"),
-            curated("Phàm Nhân Tu Tiên", "pham-nhan-tu-tien", "2024/10/Pham-Nhan-Tu-Tien-300x450.webp"),
-            curated("Già Thiên", "gia-thien", "2024/10/gia-thien-292-300x450.webp"),
-            curated("Thôn Phệ Tinh Không Phần 2", "thon-phe-tinh-khong-phan-2", "2024/10/thon-phe-tinh-khong-phan-2-295-300x450.webp"),
-            curated("Đấu La Đại Lục 2: Tuyệt Thế Đường Môn", "dau-la-dai-luc-2-tuyet-the-duong-mon", "2024/10/dau-la-dai-luc-2-tuyet-the-duong-mon-210.jpg"),
-        )
+    // Back (and channel keys) go to the page, which decides where they lead, as in CineBolt.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val js = when (keyCode) {
+            KeyEvent.KEYCODE_BACK -> "Escape"
+            KeyEvent.KEYCODE_CHANNEL_UP -> "ChannelUp"
+            KeyEvent.KEYCODE_CHANNEL_DOWN -> "ChannelDown"
+            else -> return super.onKeyDown(keyCode, event)
+        }
+        webView.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'$js',bubbles:true}))", null)
+        return true
     }
 }
