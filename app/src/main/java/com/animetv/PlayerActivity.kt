@@ -1,4 +1,4 @@
-﻿package com.animetv
+package com.animetv
 
 import android.app.Activity
 import android.graphics.Color
@@ -15,6 +15,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.animetv.model.Anime
 import com.animetv.ui.LoadingView
+import com.animetv.ui.dp
 
 /** Keeps the provider's embedded player intact, with native controls for TV remotes. */
 class PlayerActivity : Activity() {
@@ -41,6 +42,17 @@ class PlayerActivity : Activity() {
     /** Right after a seek the page may still report the old position once; don't let the slider jump back. */
     private var ignoreProgressUntil = 0L
     private val commitSeek = Runnable { commitScrub() }
+    /** Saved position (seconds) to jump to once this episode starts playing; 0 = start from the beginning. */
+    private var pendingResume = 0
+    /** Bumped on every episode change, so a late progress answer from the old page is not saved for the new one. */
+    private var episodeToken = 0
+    /** Saves how far into the episode the viewer is, so Resume can pick up there. */
+    private val saveProgressTick = object : Runnable {
+        override fun run() {
+            saveProgress()
+            web.postDelayed(this, PROGRESS_SAVE_MS)
+        }
+    }
     /** Refreshes the timeline and play/pause icon while the control bar is open. */
     private val pollProgress = object : Runnable {
         override fun run() {
@@ -238,6 +250,7 @@ class PlayerActivity : Activity() {
                 web.removeCallbacks(preparePlayer)
                 web.removeCallbacks(watchPlayback)
                 web.removeCallbacks(pollProgress)
+                web.removeCallbacks(saveProgressTick)
                 root.removeView(web)
                 web.destroy()
                 if (resumed) recreate() else finish()
@@ -306,7 +319,12 @@ class PlayerActivity : Activity() {
         failed = false
         prepareAttempts = 0
         web.removeCallbacks(preparePlayer)
+        episodeToken++
         if (url.startsWith("https://") || url.startsWith("http://")) {
+            pendingResume = intent.getStringExtra(EXTRA_SLUG)
+                ?.let { WatchHistory.get(this, it) }
+                ?.takeIf { it.episode == number }
+                ?.resumeAt ?: 0
             recordHistory(number)
             // Stop the previous episode and forget its "playing" state before the next page replaces it.
             web.evaluateJavascript("if(window.animeTvControl)window.animeTvControl('pause');window.animeTvState='';", null)
@@ -342,6 +360,31 @@ class PlayerActivity : Activity() {
         status.setText(R.string.player_state_playing)
         // No control bar over the opening seconds; just name what is playing.
         if (controls.visibility != View.VISIBLE && heading.text.isNotBlank()) showOsd(heading.text.toString())
+        resumeIfSaved()
+    }
+
+    /** Jumps to where the viewer left this episode; the position message then shows where it picked up. */
+    private fun resumeIfSaved() {
+        val target = pendingResume
+        if (target <= 0) return
+        pendingResume = 0
+        knownPosition = target
+        ignoreProgressUntil = SystemClock.uptimeMillis() + SEEK_SETTLE_MS
+        videoCommand("seek:$target")
+    }
+
+    private fun saveProgress() {
+        val slug = intent.getStringExtra(EXTRA_SLUG) ?: return
+        // Until the saved position is applied, the page reports the episode's opening seconds: keep the saved one.
+        if (!webAlive || pendingResume > 0 || index !in numbers.indices) return
+        val token = episodeToken
+        val episode = numbers[index]
+        web.evaluateJavascript("window.animeTvStatus ? window.animeTvStatus() : ''") { result ->
+            if (token != episodeToken) return@evaluateJavascript
+            val value = runCatching { org.json.JSONArray("[$result]").optString(0) }.getOrDefault("")
+            val match = PROGRESS.matchEntire(value) ?: return@evaluateJavascript
+            WatchHistory.saveProgress(this, slug, episode, match.groupValues[1].toInt(), match.groupValues[2].toInt())
+        }
     }
 
     private fun onAutoplayTimedOut() {
@@ -370,6 +413,8 @@ class PlayerActivity : Activity() {
                 status.text = message
                 // Without the control bar there is otherwise no feedback for seeks and pauses.
                 if (controls.visibility != View.VISIBLE) showOsd(message)
+                // Autoplay gave up and the viewer pressed Play: pick up where they left off now.
+                if (state == "playing" && pendingResume > 0) resumeIfSaved()
             }
         }, 700)
     }
@@ -560,7 +605,12 @@ class PlayerActivity : Activity() {
     }
     @Deprecated("Legacy activity back dispatch")
     override fun onBackPressed() {
-        if (customView != null) closeFullscreen() else super.onBackPressed()
+        // Back first hides the controls while an episode plays; the next Back leaves the player.
+        when {
+            customView != null -> closeFullscreen()
+            controls.visibility == View.VISIBLE && !failed && pageReady -> hideControls()
+            else -> super.onBackPressed()
+        }
     }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(EXTRA_INDEX, index)
@@ -571,7 +621,9 @@ class PlayerActivity : Activity() {
         cancelScrub()
         commandId++
         root.removeCallbacks(autoHide)
+        web.removeCallbacks(saveProgressTick)
         if (webAlive) {
+            saveProgress()
             web.evaluateJavascript("if(window.animeTvControl)window.animeTvControl('pause');", null)
             web.onPause()
         }
@@ -580,7 +632,11 @@ class PlayerActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (webAlive) web.onResume()
+        if (webAlive) {
+            web.onResume()
+            web.removeCallbacks(saveProgressTick)
+            web.postDelayed(saveProgressTick, PROGRESS_SAVE_MS)
+        }
         if (controls.visibility == View.VISIBLE) scheduleAutoHide()
     }
     override fun onStart() {
@@ -597,6 +653,7 @@ class PlayerActivity : Activity() {
         web.removeCallbacks(preparePlayer)
         web.removeCallbacks(watchPlayback)
         web.removeCallbacks(pollProgress)
+        web.removeCallbacks(saveProgressTick)
         root.removeCallbacks(autoHide)
         osd.removeCallbacks(clearOsd)
         progressBar.removeCallbacks(commitSeek)
@@ -612,13 +669,14 @@ class PlayerActivity : Activity() {
         }
         super.onDestroy()
     }
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun color(id: Int) = androidx.core.content.ContextCompat.getColor(this, id)
 
     companion object {
         /** Seconds after page load to wait for the embed before un-hiding the page as a fallback. */
         private const val PLAYER_SEARCH_ATTEMPTS = 5
         private const val PROGRESS_POLL_MS = 1000L
+        /** How often the watch position is saved while the episode is on screen (and once more on leaving). */
+        private const val PROGRESS_SAVE_MS = 15_000L
         private val PROGRESS = Regex("t:(\\d+):(-?\\d+):([01])")
         /** Longest the loader stays up for one episode before handing over to the controls. */
         private const val AUTOPLAY_TIMEOUT_MS = 30_000L

@@ -1,4 +1,4 @@
-﻿package com.animetv
+package com.animetv
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -35,6 +35,7 @@ import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import kotlinx.coroutines.*
 import java.text.Normalizer
+import com.animetv.ui.dp
 
 /**
  * Title search with live suggestions; genre browsing with a "genre" extra; the full "Mới cập nhật" list with
@@ -344,7 +345,6 @@ class SearchActivity : FragmentActivity() {
         }
     }
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     /** From the menu back into the page: the first card, or the field / Reload when there are none. */
     private fun focusContent() {

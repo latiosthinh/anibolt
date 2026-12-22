@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!--
   Search, genre and "Mới cập nhật" listings with the home screen's menu on the left. One header row; the grid below
   holds a whole screen of SearchActivity.COLUMNS × ROWS cards with no scrolling, its outer cards flush with the title

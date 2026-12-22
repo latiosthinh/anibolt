@@ -1,6 +1,5 @@
 package com.animetv
 
-import android.content.Context
 import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
@@ -13,8 +12,7 @@ import com.animetv.ui.TopCrop
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
-
-private fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+import com.animetv.ui.dp
 
 internal fun openDetails(view: View, anime: Anime) {
     val ctx = view.context

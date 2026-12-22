@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
     if (window.animeTvControl) return;
     var START_BUTTONS = '.jw-icon-display, .vjs-big-play-button, .plyr__control--overlaid';
     var COMMANDS = ['play', 'pause', 'toggle', 'rewind', 'forward', 'restart'];
