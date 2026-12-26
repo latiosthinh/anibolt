@@ -12,7 +12,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 ![Platform](https://img.shields.io/badge/platform-Android%20TV-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9-7F52FF?logo=kotlin&logoColor=white)
 ![Min SDK](https://img.shields.io/badge/minSdk-21-blue)
-![APK size](https://img.shields.io/badge/release%20APK-~2%20MB-orange)
+![APK size](https://img.shields.io/badge/release%20APK-~1.6%20MB-orange)
 ![UI](https://img.shields.io/badge/UI-Ti%E1%BA%BFng%20Vi%E1%BB%87t-red)
 
 </div>
@@ -20,43 +20,54 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 ---
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home screen: continue watching and latest updates" width="49%" />
-  <img src="docs/screenshots/listing.png" alt="Mới cập nhật: a full page of titles on one screen" width="49%" />
+  <img src="docs/screenshots/home.jpg" alt="Trang chủ: a Phim nổi bật hero with Xem phim, Lưu phim and Chi tiết buttons, above the Mới cập nhật shelf" width="49%" />
+  <img src="docs/screenshots/sidebar.jpg" alt="The left menu widened with labels: Tìm kiếm, Trang chủ, Mới cập nhật, Tu Tiên, Huyền Huyễn, Đã lưu" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/category.jpg" alt="Mới cập nhật: a page of 10 posters in two rows, Thể loại and Sắp xếp filters with page buttons on top, the focused film's info on the left" width="49%" />
+  <img src="docs/screenshots/details.jpg" alt="Details: art, synopsis and a Xem Tập button, with the episode list in pages of 20 (1–20, 21–40 …)" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/search.jpg" alt="Tìm kiếm: an on-screen keyboard and poster results as you type — 'tien nghich' finds Tiên Nghịch without diacritics" width="49%" />
 </p>
 
 ## ✨ Features
 
 | | |
 | --- | --- |
-| 🏠 **Home** | *Tiếp tục xem* (continue watching), a *Phim mới cập nhật* hero row ending in **Xem tất cả**, a curated shelf and genre tiles |
-| 🧭 **Left menu** | Khám phá · Mới cập nhật · Tìm kiếm · Thể loại. Icons only, widening with labels while it has focus |
-| 📄 **Paged listings** | A whole page of 10 posters on one screen with no scrolling. Turn pages with **CH+ / CH−** or by pressing past the edge of the grid |
-| 🔎 **Live search** | Suggestions with thumbnails as you type, with the typed part highlighted (diacritic-aware), and full paged results on Enter |
-| 🎬 **Details** | Poster, synopsis, *Xem tiếp* / latest episode, and long series split into ranges of 10 episodes (1–10, 11–20 …) |
+| 🏠 **Home** | *Xem tiếp* (continue watching), a *Phim nổi bật* hero with play/save/details buttons, and shelves for Mới cập nhật, Đề cử, Tu Tiên, Huyền Huyễn and Kiếm Hiệp |
+| 🧭 **Left menu** | Tìm kiếm · Trang chủ · Mới cập nhật · Tu Tiên · Huyền Huyễn · Đã lưu. Icons only, widening with labels while it has focus |
+| 📄 **Paged listings** | A page of 10 posters (two rows of five) with the focused film's info beside the grid. Genre and sort filters; turn pages with **CH+ / CH−** (or ⏩ / ⏪) or the on-screen page buttons |
+| 🔎 **Live search** | Poster results as you type (from 2 characters, diacritics optional), typed on the on-screen keyboard or the TV keyboard. Exact title matches come first, **Xem thêm** opens the rest |
+| 🎬 **Details** | Poster, synopsis, *Xem tiếp* / latest episode, and long series in pages of 20 episodes (1–20, 21–40 …), with season tabs when there is more than one season |
+| 🔖 **Saved films** | *Lưu phim* on any title keeps it in the *Đã lưu* tab on the device; hold OK on a card for details or to remove it |
 | ▶️ **Player** | Autoplays the site's own player full screen behind native round icon controls: play/pause, ±10 s, start over, next episode, reload |
 | ⏩ **Seek slider** | Hold ◀ ▶ to scrub (10 s → 30 s → 60 s steps), then OK or a short pause jumps there |
-| 💾 **Watch history** | Remembers the last episode of each series on the device and marks it in the episode grid |
-| ⚡ **Light on the TV** | ~2 MB R8 release build, an ad/analytics blocklist inside the player, memory released when backgrounded, and recovery if the WebView renderer crashes |
+| 💾 **Watch history** | Remembers the last episode of each series and the playback position on the device, marks the episode in the grid, and resumes where you stopped |
+| ⚡ **Light on the TV** | ~1.6 MB R8 release build, an ad/analytics blocklist inside the player, memory released when backgrounded, and recovery if the WebView renderer crashes |
 
 ## 🎮 Remote controls
 
 | Where | Key | Action |
 | --- | --- | --- |
 | Everywhere | ◀ ▶ ▲ ▼ / OK | Move / choose |
-| Everywhere | Back | Move focus to the menu first, then leave |
+| Everywhere | Back | Close the details page or a popup, else move focus to the menu; from the menu, back to Trang chủ |
 | Rows and grids | ◀ on the first card | Open the left menu |
-| Listings | CH+ / CH− (or Page Up/Down) | Next / previous page |
-| Listings | ▶ past the last card / ◀ past the first | Next / previous page, staying on the same row |
+| Listings | CH+ / CH− (or ⏩ / ⏪) | Next / previous page |
+| Listings | ▲ from the top row | The filter and page toolbar (Thể loại, Sắp xếp, Trang đầu / Trước / Sau) |
+| Search | OK on the field | Open the TV keyboard; the on-screen keys type without it |
+| Home and Đã lưu | Hold OK on a card | Card menu: resume / details / remove (Xem tiếp row), details / unsave (Đã lưu) |
 | Player, controls hidden | OK · ◀ ▶ · ▲ ▼ | Play/pause · seek ±10 s · show controls |
 | Player, on the slider | ◀ ▶ (hold to speed up) · OK · ▼ | Scrub · jump there · go to the buttons |
 | Player, on the buttons | ▼ | Hide the controls |
+| Player | Back | Hide the controls first; press again to leave the player |
 | Player | ⏯ ⏪ ⏩ ⏭ media keys | Toggle · rewind · forward · next episode (⏮ starts over) |
 
 ## 🚀 Install
 
 ### Download
 
-Grab **`AniBolt-v1.0.0.apk`** from the [latest release](https://github.com/latiosthinh/anibolt/releases/latest) and sideload it: `adb install -r AniBolt-v1.0.0.apk`, or open it from a USB stick with a file manager on the TV.
+Grab **`AniBolt-v1.1.0.apk`** from the [latest release](https://github.com/latiosthinh/anibolt/releases/latest) and sideload it: `adb install -r AniBolt-v1.1.0.apk`, or open it from a USB stick with a file manager on the TV.
 
 ### Build and install yourself
 
@@ -115,7 +126,7 @@ app/src/main/
 │   ├── web/                     AniServer + AniApi: anime data for the screens
 │   ├── AniBoltApp.kt            memory trimming when backgrounded
 │   ├── PlayerRequestFilter.kt   ad / analytics blocklist
-│   ├── WatchHistory.kt          last episode per series (SharedPreferences)
+│   ├── WatchHistory.kt          last episode and playback position per series (SharedPreferences)
 │   ├── scraper/  model/  ui/    (LoadingView for the player)
 ├── assets/web/                  the screens (copied from ui/)
 ├── assets/                      scripts injected into the player WebView
