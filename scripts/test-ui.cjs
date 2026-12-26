@@ -45,6 +45,38 @@ const run = code => { vm.runInContext('apiCache.clear()',context); return vm.run
   }
   assert(/AniBolt/.test(fs.readFileSync('ui/index.html','utf8')));
   assert(/#f15a24/i.test(fs.readFileSync('ui/tv.css','utf8')));
+  // Hero art layers the (often 404ing) background over the poster so a broken background falls back to the poster.
+  const ls=run("artStyle({t:'x',background:'https://a/bg.jpg',poster:'https://a/poster.jpg'})");
+  assert(ls.includes('url("https://a/bg.jpg")')&&ls.includes('url("https://a/poster.jpg")'),'landscape layers background and poster');
+  assert(ls.indexOf('https://a/bg.jpg')<ls.indexOf('https://a/poster.jpg'),'landscape background before poster');
+  const ps=run("artStyle({t:'x',background:'https://a/bg.jpg',poster:'https://a/poster.jpg'},true)");
+  assert(ps.indexOf('https://a/poster.jpg')<ps.indexOf('https://a/bg.jpg'),'portrait poster before background');
+  const same=run("artStyle({t:'x',background:'https://a/bg.jpg',poster:'https://a/bg.jpg'})");
+  assert.equal(same.split('url(').length,2,'duplicate url rendered once');
+  const unsafe=run("artStyle({t:'x',background:'javascript:alert(1)',poster:'https://a/p.jpg'})");
+  assert(unsafe.includes('https://a/p.jpg')&&!unsafe.includes('javascript:'),'unsafe url dropped');
+  const none=run("artStyle({t:'x'})");
+  assert(none.includes('radial-gradient')&&!none.includes('url('),'generated art when no image');
+  // Removing from "Xem tiếp" also tells the native app to drop its watch history, and still clears local state without a bridge.
+  const removed=[];context.window.AniBolt.removeHistory=(...a)=>removed.push(a);
+  run("window.aniBoltHistory([{slug:'mu-than',title:'Mục Thần Ký',episode:12,pos:600,dur:1200,at:5},{slug:'tien-nghich',title:'Tiên Nghịch',episode:3,pos:100,dur:1200,at:6}])");
+  assert.equal(run("removeContinue({id:'mu-than',type:'series',t:'Mục Thần Ký'})"),true,'removeContinue returns true');
+  assert.deepEqual(removed,[['mu-than']],'native history removed once with slug');
+  const hist=JSON.parse(storage.get('anibolt.history'));
+  assert(!('series:mu-than' in hist)&&('series:tien-nghich' in hist),'series:mu-than gone, tien-nghich kept');
+  assert(!Object.keys(JSON.parse(storage.get('anibolt.progress'))).some(id=>id==='mu-than'||id.startsWith('mu-than:')),'mu-than progress gone');
+  assert(!('series:mu-than' in JSON.parse(storage.get('anibolt.watched'))),'mu-than watched gone');
+  delete context.window.AniBolt.removeHistory;
+  run("window.aniBoltHistory([{slug:'mu-than',title:'Mục Thần Ký',episode:12,pos:600,dur:1200,at:5}])");
+  assert.equal(run("removeContinue({id:'mu-than',type:'series',t:'Mục Thần Ký'})"),true,'works without bridge method');
+  assert(!('series:mu-than' in JSON.parse(storage.get('anibolt.history'))),'clears storage without bridge');
+  context.window.AniBolt.removeHistory=()=>{throw new Error('boom');};
+  run("window.aniBoltHistory([{slug:'mu-than',title:'Mục Thần Ký',episode:12,pos:600,dur:1200,at:5}])");
+  assert.equal(run("removeContinue({id:'mu-than',type:'series',t:'Mục Thần Ký'})"),true,'throwing bridge does not break removal');
+  assert(!('series:mu-than' in JSON.parse(storage.get('anibolt.history'))),'throwing bridge still clears storage');
+  context.window.AniBolt.removeHistory=(...a)=>removed.push(a);
+  run("window.aniBoltHistory([{slug:'mu-than',title:'Mục Thần Ký',episode:12,pos:600,dur:1200,at:5}])");
+  assert('series:mu-than' in JSON.parse(storage.get('anibolt.history')),'history re-added after removal');
   // The app ships exactly what is in ui/.
   for(const name of ['app.js','index.html','player.js','tv.css','logo.svg'])
     assert.equal(fs.readFileSync('ui/'+name,'utf8'),fs.readFileSync('app/src/main/assets/web/'+name,'utf8'),name+' out of sync');

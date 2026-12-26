@@ -116,16 +116,18 @@ async function apiFetch(path) {
 function mapMeta(x) {
   return {id:x.id,t:x.name || x.t || 'Chưa có tên',originalName:x.originalName || x.origin_name || '',type:x.type || 'movie',g:(x.genres || []).map(g => genresVi[g] || g).join(' · '),y:x.year || x.y || '',hd:x.releaseInfo || x.hd || '',d:x.description || x.d || 'Chưa có mô tả cho phim này.',poster:x.poster,background:x.background,imdbRating:x.imdbRating,country:x.country || ''};
 }
+// Background and poster layered: the full-size background often 404s, so the poster behind it shows through when it fails.
+const artUrls = (x, portrait = false) => [portrait ? x.poster : x.background, portrait ? x.background : x.poster].filter(u => u && /^https?:\/\//i.test(u));
 function artStyle(x, portrait = false) {
-  const url = portrait ? (x.poster || x.background) : (x.background || x.poster);
-  if(url && /^https?:\/\//i.test(url)) return `background-image:url(${JSON.stringify(url)});background-size:cover;background-position:center`;
+  const urls = [...new Set(artUrls(x, portrait))];
+  if(urls.length) return `background-image:${urls.map(u => `url(${JSON.stringify(u)})`).join(',')};background-size:cover;background-position:center`;
   return `background:${art(hashPalette(x.t),hashSeed(x.t))}`;
 }
 const metadata = x => [x.g,x.y,x.type === 'series' ? 'Phim bộ' : 'Phim lẻ',...x.hd.split('·').map(v=>v.trim()).filter(v=>v && v!==String(x.y)).map(v=>v==='Vietsub'?'Phụ đề Việt':v)].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('<span aria-hidden="true">·</span>');
 function card(x,r,c,lazy=false,portrait=false,extra=null) {
   items.set(key(x),x);
   const style = artStyle(x, portrait);
-  const hasImg = /^https?:\/\//i.test(portrait ? (x.poster || x.background || '') : (x.background || x.poster || ''));
+  const hasImg = artUrls(x, portrait).length > 0;
   return `<button class="card" data-row="${r}" data-col="${c}" data-item="${esc(key(x))}" aria-label="Xem chi tiết: ${esc(x.t)}"><div class="art" ${lazy ? `data-bg="${esc(style)}"` : `style="${esc(style)}"`}>${hasImg ? '' : `<div class="title-art">${esc(x.t)}</div>`}${x.y ? `<span class="year-tag">${esc(x.y)}</span>` : ''}${extra && extra.progress > 0 ? `<div class="progress"><i style="width:${Math.round(extra.progress*100)}%"></i></div>` : ''}</div><div class="cap"><b>${esc(x.t)}</b>${extra && extra.sub ? `<span>${esc(extra.sub)}</span>` : x.g ? `<span>${esc(x.g)}</span>` : ''}</div></button>`;
 }
 const playLabel = x => {
@@ -1043,7 +1045,7 @@ function saveItem(x) {
   toast(isSaved(x)?'Đã lưu phim vào mục Đã lưu.':'Đã bỏ phim khỏi mục Đã lưu.');
   return true;
 }
-// Drop the continue-watching entry for a film and every progress/watched record tied to it.
+// Drop the continue-watching entry for a film and every progress/watched record tied to it, plus the app's native watch history.
 function removeContinue(x) {
   if(!x) return false;
   const k=key(x), nextHistory={...historyMap}, nextProgress={...progressMap}, nextWatched={...watchedMap};
@@ -1055,6 +1057,7 @@ function removeContinue(x) {
     localStorage.setItem('anibolt.watched',JSON.stringify(nextWatched));
   } catch { toast('Không thể xoá phim trên thiết bị này.'); return false; }
   historyMap=nextHistory; progressMap=nextProgress; watchedMap=nextWatched;
+  try { window.AniBolt?.removeHistory?.(String(x.id)); } catch {}
   return true;
 }
 // Keep focus on a control after a row changes: the card that took its place, else the one before it,
