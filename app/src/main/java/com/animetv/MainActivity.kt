@@ -94,6 +94,13 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+
+        /** "Xoá khỏi Xem tiếp": forget this series so onResume does not send it back to the page. */
+        @JavascriptInterface
+        fun removeHistory(slug: String) {
+            if (!AniApi.SLUG.matches(slug)) return
+            WatchHistory.remove(this@MainActivity, slug)
+        }
     }
 
     override fun onResume() {
