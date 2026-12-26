@@ -25,7 +25,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 </p>
 <p align="center">
   <img src="docs/screenshots/category.jpg" alt="Mới cập nhật: a page of 10 posters in two rows, Thể loại and Sắp xếp filters with page buttons on top, the focused film's info on the left" width="49%" />
-  <img src="docs/screenshots/details.jpg" alt="Details: art, synopsis and a Xem Tập button, with the episode list in pages of 20 (1–20, 21–40 …)" width="49%" />
+  <img src="docs/screenshots/details.jpg" alt="Details: art, synopsis, play and save buttons, with the episode list in pages of 20 (1–20, 21–40 …)" width="49%" />
 </p>
 <p align="center">
   <img src="docs/screenshots/search.jpg" alt="Tìm kiếm: an on-screen keyboard and poster results as you type — 'tien nghich' finds Tiên Nghịch without diacritics" width="49%" />
@@ -39,7 +39,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 | 🧭 **Left menu** | Tìm kiếm · Trang chủ · Mới cập nhật · Tu Tiên · Huyền Huyễn · Đã lưu. Icons only, widening with labels while it has focus |
 | 📄 **Paged listings** | A page of 10 posters (two rows of five) with the focused film's info beside the grid. Genre and sort filters; turn pages with **CH+ / CH−** (or ⏩ / ⏪) or the on-screen page buttons |
 | 🔎 **Live search** | Poster results as you type (from 2 characters, diacritics optional), typed on the on-screen keyboard or the TV keyboard. Exact title matches come first, **Xem thêm** opens the rest |
-| 🎬 **Details** | Poster, synopsis, *Xem tiếp* / latest episode, and long series in pages of 20 episodes (1–20, 21–40 …), with season tabs when there is more than one season |
+| 🎬 **Details** | Poster, synopsis, *Xem tiếp* / latest episode, and long series in pages of 20 episodes (1–20, 21–40 …) |
 | 🔖 **Saved films** | *Lưu phim* on any title keeps it in the *Đã lưu* tab on the device; hold OK on a card for details or to remove it |
 | ▶️ **Player** | Autoplays the site's own player full screen behind native round icon controls: play/pause, ±10 s, start over, next episode, reload |
 | ⏩ **Seek slider** | Hold ◀ ▶ to scrub (10 s → 30 s → 60 s steps), then OK or a short pause jumps there |
@@ -52,7 +52,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 | --- | --- | --- |
 | Everywhere | ◀ ▶ ▲ ▼ / OK | Move / choose |
 | Everywhere | Back | Close the details page or a popup, else move focus to the menu; from the menu, back to Trang chủ |
-| Rows and grids | ◀ on the first card | Open the left menu |
+| Rows and grids | ◀ on the first card | Open the left menu; in Search results, back to the on-screen keyboard instead |
 | Listings | CH+ / CH− (or ⏩ / ⏪) | Next / previous page |
 | Listings | ▲ from the top row | The filter and page toolbar (Thể loại, Sắp xếp, Trang đầu / Trước / Sau) |
 | Search | OK on the field | Open the TV keyboard; the on-screen keys type without it |
