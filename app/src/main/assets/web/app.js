@@ -116,8 +116,12 @@ async function apiFetch(path) {
 function mapMeta(x) {
   return {id:x.id,t:x.name || x.t || 'Chưa có tên',originalName:x.originalName || x.origin_name || '',type:x.type || 'movie',g:(x.genres || []).map(g => genresVi[g] || g).join(' · '),y:x.year || x.y || '',hd:x.releaseInfo || x.hd || '',d:x.description || x.d || 'Chưa có mô tả cho phim này.',poster:x.poster,background:x.background,imdbRating:x.imdbRating,country:x.country || ''};
 }
-// Background and poster layered: the full-size background often 404s, so the poster behind it shows through when it fails.
-const artUrls = (x, portrait = false) => [portrait ? x.poster : x.background, portrait ? x.background : x.poster].filter(u => u && /^https?:\/\//i.test(u));
+// Landscape layers background over poster: the full-size background often 404s, so the poster behind it shows through when it fails.
+// Portrait cards use one image only (poster, else background) — the browser would fetch every layer, wasting the hidden full-size background.
+const artUrls = (x, portrait = false) => {
+  const urls = [portrait ? x.poster : x.background, portrait ? x.background : x.poster].filter(u => u && /^https?:\/\//i.test(u));
+  return portrait ? urls.slice(0, 1) : urls;
+};
 function artStyle(x, portrait = false) {
   const urls = [...new Set(artUrls(x, portrait))];
   if(urls.length) return `background-image:${urls.map(u => `url(${JSON.stringify(u)})`).join(',')};background-size:cover;background-position:center`;

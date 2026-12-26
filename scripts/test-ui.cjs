@@ -50,7 +50,9 @@ const run = code => { vm.runInContext('apiCache.clear()',context); return vm.run
   assert(ls.includes('url("https://a/bg.jpg")')&&ls.includes('url("https://a/poster.jpg")'),'landscape layers background and poster');
   assert(ls.indexOf('https://a/bg.jpg')<ls.indexOf('https://a/poster.jpg'),'landscape background before poster');
   const ps=run("artStyle({t:'x',background:'https://a/bg.jpg',poster:'https://a/poster.jpg'},true)");
-  assert(ps.indexOf('https://a/poster.jpg')<ps.indexOf('https://a/bg.jpg'),'portrait poster before background');
+  assert(ps.includes('url("https://a/poster.jpg")')&&!ps.includes('https://a/bg.jpg'),'portrait uses the poster only');
+  const pb=run("artStyle({t:'x',background:'https://a/bg.jpg'},true)");
+  assert(pb.includes('url("https://a/bg.jpg")'),'portrait without a poster uses the background');
   const same=run("artStyle({t:'x',background:'https://a/bg.jpg',poster:'https://a/bg.jpg'})");
   assert.equal(same.split('url(').length,2,'duplicate url rendered once');
   const unsafe=run("artStyle({t:'x',background:'javascript:alert(1)',poster:'https://a/p.jpg'})");
