@@ -66,6 +66,11 @@ object WatchHistory {
 
     fun get(context: Context, slug: String): WatchEntry? = parse(prefs(context).getString(slug, null))
 
+    /** Forgets one series ("Xoá khỏi Xem tiếp" in the screens); unknown slugs are a no-op. */
+    fun remove(context: Context, slug: String) {
+        prefs(context).edit().remove(slug).apply()
+    }
+
     fun recent(context: Context): List<WatchEntry> =
         prefs(context).all.values.mapNotNull { parse(it as? String) }.sortedByDescending { it.updatedAt }
 
