@@ -64,7 +64,10 @@ class MainActivity : FragmentActivity() {
     private inner class Bridge {
         @JavascriptInterface
         fun showKeyboard() {
-            webView.post { getSystemService(InputMethodManager::class.java).showSoftInput(webView, InputMethodManager.SHOW_IMPLICIT) }
+            webView.post {
+                (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
+                    ?.showSoftInput(webView, InputMethodManager.SHOW_IMPLICIT)
+            }
         }
 
         /** [episode] 0 means "continue": the episode last opened for this series, or else the first one. */
@@ -131,6 +134,7 @@ class MainActivity : FragmentActivity() {
     }
 
     // The WebView consumes OK on a keyboard-less (inputmode=none) field without telling the page, so announce it first.
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
             (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)

@@ -175,7 +175,7 @@ function renderDonate() {
         <div class="kicker">Mời tác giả ly cà phê</div>
         <h1>Ủng hộ AniBolt</h1>
         <blockquote class="donate-quote">“Nếu AniBolt mang lại những giờ phút giải trí thoải mái, bạn có thể mời mình một ly cà phê qua mã QR bên cạnh. Cảm ơn bạn rất nhiều!”</blockquote>
-        <p class="donate-meta">Quét mã bằng <b>MoMo</b> hoặc ứng dụng ngân hàng hỗ trợ <b>VietQR</b> · NGUYEN QUOC THINH</p>
+        <p class="donate-meta">Quét mã bằng <b>MoMo</b> hoặc ứng dụng ngân hàng hỗ trợ <b>VietQR</b></p>
         <div class="donate-actions">
           <button class="btn primary" data-action="focusNav">Quay lại menu</button>
           <button class="btn" data-action="goHome">Về Trang chủ</button>

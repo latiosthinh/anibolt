@@ -145,3 +145,14 @@ The screenshot pass caught and corrected a lifecycle-related empty home, broken 
 - [Android TV focus system](https://developer.android.com/design/ui/tv/guides/styles/focus-system)
 - [Android TV navigation](https://developer.android.com/training/tv/get-started/navigation)
 - [WebViewCompat document-start scripts](https://developer.android.com/reference/androidx/webkit/WebViewCompat#addDocumentStartJavaScript(android.webkit.WebView,java.lang.String,java.util.Set))
+
+## QR Donate tab & audit pass (2026-12-29, v1.2.0)
+
+Verified on the Sony BRAVIA KD-55X80K (`192.168.1.148:5555`, Google TV 12, 1920 × 1080).
+
+| Finding | Impact | Fix |
+| --- | --- | --- |
+| Original QR image was 937×1024 (84.5 KB, ~3.8 MB decoded RGBA) without explicit dimensions | Excess TV GPU texture memory and potential layout shift | Downscaled UI asset to 512×560 (49.7 KB, ~1.1 MB RGBA) with explicit `width`/`height` and `decoding="async"` |
+| Opening the QR tab left focus in the expanded sidebar | Expanded 196 px rail hovered over the left edge while scanning | `renderDonate()` focuses `Quay lại menu`, collapsing the rail so the QR is immediately unobstructed; `←` or `Back` returns to the rail |
+| Extra white padding frame around an already-framed MoMo QR card and duplicate wrapped account name | Harsh double-border on dark TV surface and awkward orphan line wrap | Replaced white box with a subtle hairline border (`border-radius: 10px; overflow: hidden`) and kept the MoMo/VietQR subtitle to one line |
+| `MainActivity.kt` had 3 pre-existing lint errors (`NewApi` on `getSystemService(Class)` for minSdk 21 and `RestrictedApi` on `dispatchKeyEvent`) | `lintDebug` failed instead of staying at 0 errors | Switched to `getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager` and annotated `dispatchKeyEvent` with `@SuppressLint("RestrictedApi")` |
