@@ -79,8 +79,14 @@ const run = code => { vm.runInContext('apiCache.clear()',context); return vm.run
   context.window.AniBolt.removeHistory=(...a)=>removed.push(a);
   run("window.aniBoltHistory([{slug:'mu-than',title:'Mục Thần Ký',episode:12,pos:600,dur:1200,at:5}])");
   assert('series:mu-than' in JSON.parse(storage.get('anibolt.history')),'history re-added after removal');
+  // Donate QR tab renders the QR image and donate quote without network calls.
+  calls=[]; await run('openTab(6)');
+  assert.equal(calls.length, 0, 'donate tab makes no network calls');
+  assert(nodes.get('shelves').innerHTML.includes('donate-qr.jpg'), 'donate tab renders QR');
+  assert(nodes.get('shelves').innerHTML.includes('donate-quote'), 'donate tab renders quote');
   // The app ships exactly what is in ui/.
   for(const name of ['app.js','index.html','player.js','tv.css','logo.svg'])
     assert.equal(fs.readFileSync('ui/'+name,'utf8'),fs.readFileSync('app/src/main/assets/web/'+name,'utf8'),name+' out of sync');
+  assert(fs.readFileSync('ui/donate-qr.jpg').equals(fs.readFileSync('app/src/main/assets/web/donate-qr.jpg')),'donate-qr.jpg out of sync');
   console.log('PASS');
 })().catch(e=>{console.error(e);process.exit(1);});

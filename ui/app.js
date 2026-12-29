@@ -33,8 +33,8 @@ const defs = [
   {h:'Huyền Huyễn',catalog:'hh-genre-huyen-huyen',type:'series',kind:'post'},
   {h:'Kiếm Hiệp',catalog:'hh-genre-kiem-hiep',type:'series',kind:'post'}
 ];
-const tabs = ['Tìm kiếm','Trang chủ','Mới cập nhật','Tu Tiên','Huyền Huyễn','Đã lưu'];
-const iconPaths = ['<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>','<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4"/>','<rect x="3" y="7" width="18" height="14" rx="3"/><path d="m8 2 4 5 4-5"/>','<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>','<path d="M6 3h12v18l-6-4-6 4z"/>'];
+const tabs = ['Tìm kiếm','Trang chủ','Mới cập nhật','Tu Tiên','Huyền Huyễn','Đã lưu','Ủng hộ'];
+const iconPaths = ['<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>','<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4"/>','<rect x="3" y="7" width="18" height="14" rx="3"/><path d="m8 2 4 5 4-5"/>','<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>','<path d="M6 3h12v18l-6-4-6 4z"/>','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zm4 4h3v3h-3zm0-4h3m-7 7h3"/>'];
 const navIcon = i => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[i]}</svg>`;
 let activeTab = 1, viewVersion = 0, playerVersion = 0, currentItem, playerItem, returnFocus, playerReturnFocus, hls;
 let items = new Map(), savedItems = [];
@@ -163,6 +163,28 @@ function setHero(x) {
 function renderSavedList() {
   if(!savedItems.length) { $('shelves').innerHTML='<p class="empty">Bạn chưa lưu phim nào. Chọn “Lưu phim” để xem lại tại đây.</p>'; return; }
   renderShelves([{def:{h:'Phim đã lưu',kind:'land',saved:true},list:[...savedItems].reverse()}]);
+}
+function renderDonate() {
+  items = new Map();
+  $('shelves').innerHTML = `<section class="donate-view" aria-label="Ủng hộ AniBolt">
+    <div class="donate-card">
+      <div class="donate-qr-wrap">
+        <img class="donate-qr" src="donate-qr.jpg" width="220" height="240" decoding="async" alt="Mã QR MoMo / VietQR ủng hộ tác giả">
+      </div>
+      <div class="donate-copy">
+        <div class="kicker">Mời tác giả ly cà phê</div>
+        <h1>Ủng hộ AniBolt</h1>
+        <blockquote class="donate-quote">“Nếu AniBolt mang lại những giờ phút giải trí thoải mái, bạn có thể mời mình một ly cà phê qua mã QR bên cạnh. Cảm ơn bạn rất nhiều!”</blockquote>
+        <p class="donate-meta">Quét mã bằng <b>MoMo</b> hoặc ứng dụng ngân hàng hỗ trợ <b>VietQR</b> · NGUYEN QUOC THINH</p>
+        <div class="donate-actions">
+          <button class="btn primary" data-action="focusNav">Quay lại menu</button>
+          <button class="btn" data-action="goHome">Về Trang chủ</button>
+        </div>
+        <p class="donate-hint">← Mở menu · Back về Trang chủ</p>
+      </div>
+    </div>
+  </section>`;
+  $('shelves').querySelector('button')?.focus({preventScroll:true});
 }
 function shelfBodyHtml({def,list,error}, i) {
   if(error) return '<div class="empty">Không tải được danh sách phim. Vui lòng kiểm tra kết nối. <button class="btn" data-row="' + (i+2) + '" data-col="0" data-action="retry">Thử lại</button></div>';
@@ -1004,12 +1026,14 @@ async function openTab(tab) {
   activeTab = tab; const version = ++viewVersion; clearTimeout(searchTimer); renderNav(); setHero(null);
   document.body.classList?.toggle?.('search-mode', tab === 0);
   document.body.classList?.toggle?.('category-mode', tab >= 2 && tab <= 4);
-  viewLoading(tab!==0 && tab!==5,tab===1?'Đang chuẩn bị phim dành cho bạn…':`Đang tải ${tabs[tab].toLocaleLowerCase('vi')}…`);
+  document.body.classList?.toggle?.('donate-mode', tab === 6);
+  viewLoading(tab!==0 && tab!==5 && tab!==6,tab===1?'Đang chuẩn bị phim dành cho bạn…':`Đang tải ${tabs[tab].toLocaleLowerCase('vi')}…`);
   $('searchPanel').hidden = tab !== 0;
   $('shelves').innerHTML = ''; window.scrollTo(0,0);
   $('nav').querySelector('[aria-current]')?.focus({preventScroll:true});
   if(tab === 0) { catState=null; search(); return; }
   if(tab === 5) { catState=null; renderSavedList(); return; }
+  if(tab === 6) { catState=null; renderDonate(); return; }
   if(tab >= 2 && tab <= 4) { renderCategoryTab(tab, 'nav'); return; }
   catState = null;
   const chosen = defs;
@@ -1407,7 +1431,7 @@ document.addEventListener('click',event=>{
   if(b.dataset.episode){playEpisode(detailItem,b.dataset.episode);return;}
   if(b.dataset.season!==undefined||b.dataset.range!==undefined){selectEpisodeTab(b);return;}
   const x=$('detail').classList.contains('open')?detailItem:currentItem;
-  switch(b.dataset.action){case 'play':playItem(x);break;case 'save':saveItem(x);break;case 'detail':openDetail(x);break;case 'closeDetail':closeDetail();break;case 'retryDetail':loadDetail(detailItem);break;case 'retryCategory':renderCategoryTab(activeTab);break;case 'retry':openTab(activeTab);break;}
+  switch(b.dataset.action){case 'play':playItem(x);break;case 'save':saveItem(x);break;case 'detail':openDetail(x);break;case 'closeDetail':closeDetail();break;case 'retryDetail':loadDetail(detailItem);break;case 'retryCategory':renderCategoryTab(activeTab);break;case 'retry':openTab(activeTab);break;case 'focusNav':$('nav')?.querySelector('[aria-current]')?.focus({preventScroll:true});break;case 'goHome':openTab(1);break;}
 });
 let focusMarked=null;
 document.addEventListener('focusin',event=>{
@@ -1667,7 +1691,7 @@ document.addEventListener('keydown',event=>{
         } else {
           $('categoryGrid')?.querySelector('.card')?.focus({preventScroll:true});
         }
-      } else if(activeTab === 5){
+      } else if(activeTab === 5 || activeTab === 6){
         $('shelves')?.querySelector('.card, button:not([disabled])')?.focus({preventScroll:true});
       }
       return;

@@ -14,6 +14,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 ![Min SDK](https://img.shields.io/badge/minSdk-21-blue)
 ![APK size](https://img.shields.io/badge/release%20APK-~1.6%20MB-orange)
 ![UI](https://img.shields.io/badge/UI-Ti%E1%BA%BFng%20Vi%E1%BB%87t-red)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
@@ -36,7 +37,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 | | |
 | --- | --- |
 | 🏠 **Home** | *Xem tiếp* (continue watching), a *Phim nổi bật* hero with play/save/details buttons, and shelves for Mới cập nhật, Đề cử, Tu Tiên, Huyền Huyễn and Kiếm Hiệp |
-| 🧭 **Left menu** | Tìm kiếm · Trang chủ · Mới cập nhật · Tu Tiên · Huyền Huyễn · Đã lưu. Icons only, widening with labels while it has focus |
+| 🧭 **Left menu** | Tìm kiếm · Trang chủ · Mới cập nhật · Tu Tiên · Huyền Huyễn · Đã lưu · Ủng hộ (QR). Icons only, widening with labels while it has focus |
 | 📄 **Paged listings** | A page of 10 posters (two rows of five) with the focused film's info beside the grid. Genre and sort filters; turn pages with **CH+ / CH−** (or ⏩ / ⏪) or the on-screen page buttons |
 | 🔎 **Live search** | Poster results as you type (from 2 characters, diacritics optional), typed on the on-screen keyboard or the TV keyboard. Exact title matches come first, **Xem thêm** opens the rest |
 | 🎬 **Details** | Poster, synopsis, *Xem tiếp* / latest episode, and long series in pages of 20 episodes (1–20, 21–40 …) |
@@ -67,7 +68,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 
 ### Download
 
-Grab **`AniBolt-v1.1.0.apk`** from the [latest release](https://github.com/latiosthinh/anibolt/releases/latest) and sideload it: `adb install -r AniBolt-v1.1.0.apk`, or open it from a USB stick with a file manager on the TV.
+Grab **`AniBolt-v1.2.0.apk`** from the [latest release](https://github.com/latiosthinh/anibolt/releases/latest) and sideload it: `adb install -r AniBolt-v1.2.0.apk`, or open it from a USB stick with a file manager on the TV.
 
 ### Build and install yourself
 
@@ -152,9 +153,21 @@ powershell -File scripts/test-tv-remote.ps1 -Serial 192.168.1.xxx:5555
 
 Every UI change is logged as *finding → impact → fix* in [`docs/UI-UX-AUDIT.md`](docs/UI-UX-AUDIT.md).
 
-## ⚠️ Disclaimer
+## ☕ Support / Donate
 
-AniBolt is an unofficial, personal-use client. It hosts no video and is not affiliated with the website it reads. All titles, artwork and streams belong to their respective owners. If you are a rights holder and have concerns, please open an issue.
+> *"If AniBolt makes your couch-watching evenings a little cozier, feel free to buy me a coffee via the QR code below. Every cup helps keep this study project alive — thank you!"*
+
+<p align="center">
+  <img src="docs/donate-qr.jpg" alt="MoMo / VietQR Donate QR — NGUYEN QUOC THINH" width="280" />
+</p>
+
+## ⚠️ Disclaimer & Study Purpose
+
+AniBolt is built strictly for **study and educational purposes** (exploring Android TV WebView UIs, embedded Kotlin HTTP servers, D-pad focus management, and WebView-to-native player bridging). It is an unofficial, personal-use client that hosts no video and is not affiliated with the website it reads. All titles, artwork, and streams belong to their respective owners. If you are a rights holder and have concerns, please open an issue.
+
+## 📄 License
+
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 <div align="center">
 
