@@ -1,0 +1,38 @@
+name: AniBolt
+options:
+  bundleIdPrefix: com.animetv
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "15.4"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: false
+    PRODUCT_NAME: AniBolt
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "2"
+targets:
+  AniBolt:
+    type: application
+    platform: iOS
+    sources:
+      - path: AniBolt
+        excludes:
+          - "WebAssets/**"
+    resources:
+      - path: AniBolt/WebAssets
+        type: folder
+    info:
+      path: AniBolt/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.animetv.ios
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        INFOPLIST_FILE: AniBolt/Info.plist
+schemes:
+  AniBolt:
+    build:
+      targets:
+        AniBolt: all

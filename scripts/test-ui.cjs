@@ -85,7 +85,7 @@ const run = code => { vm.runInContext('apiCache.clear()',context); return vm.run
   assert(nodes.get('shelves').innerHTML.includes('donate-qr.jpg'), 'donate tab renders QR');
   assert(nodes.get('shelves').innerHTML.includes('donate-quote'), 'donate tab renders quote');
   // The app ships exactly what is in ui/.
-  for(const name of ['app.js','index.html','player.js','tv.css','logo.svg'])
+  for(const name of ['app.js','index.html','player.js','tv.css','responsive.css','adaptive.js','logo.svg'])
     assert.equal(fs.readFileSync('ui/'+name,'utf8'),fs.readFileSync('app/src/main/assets/web/'+name,'utf8'),name+' out of sync');
   assert(fs.readFileSync('ui/donate-qr.jpg').equals(fs.readFileSync('app/src/main/assets/web/donate-qr.jpg')),'donate-qr.jpg out of sync');
   console.log('PASS');

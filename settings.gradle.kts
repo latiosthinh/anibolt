@@ -14,3 +14,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AnimeTV"
 include(":app")
+if (file("../bolt-core").exists()) {
+    includeBuild("../bolt-core")
+}

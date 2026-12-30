@@ -1,8 +1,9 @@
 package com.animetv
 
 import android.annotation.SuppressLint
+import android.app.UiModeManager
 import android.content.Intent
-import android.net.Uri
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.inputmethod.InputMethodManager
@@ -16,6 +17,8 @@ import androidx.fragment.app.FragmentActivity
 import com.animetv.scraper.HhpandaScraper
 import com.animetv.web.AniApi
 import com.animetv.web.AniServer
+import com.bolt.core.platform.BoltLaunchUrl
+import com.bolt.core.platform.FormFactor
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
@@ -55,7 +58,10 @@ class MainActivity : FragmentActivity() {
             isFocusable = true
             isFocusableInTouchMode = true
             requestFocus()
-            loadUrl("file:///android_asset/web/index.html?api=" + Uri.encode(AniServer.url))
+            val uiMode = (getSystemService(UI_MODE_SERVICE) as? UiModeManager)?.currentModeType
+            val isTv = uiMode == Configuration.UI_MODE_TYPE_TELEVISION
+            val formFactor = FormFactor.resolve(isTv, resources.configuration.smallestScreenWidthDp)
+            loadUrl(BoltLaunchUrl.build("file:///android_asset/web/index.html", AniServer.url, formFactor))
         }
         setContentView(webView)
     }
