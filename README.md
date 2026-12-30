@@ -68,7 +68,7 @@ Browse, search and play from the couch with nothing but a TV remote: no mouse, n
 
 ### Download
 
-Grab **`AniBolt-v1.2.0.apk`** from the [latest release](https://github.com/latiosthinh/anibolt/releases/latest) and sideload it: `adb install -r AniBolt-v1.2.0.apk`, or open it from a USB stick with a file manager on the TV.
+Grab **`AniBolt-v1.3.0.apk`** from the [latest release](https://github.com/latiosthinh/anibolt/releases/latest) and sideload it: `adb install -r AniBolt-v1.3.0.apk`, or open it from a USB stick with a file manager on the TV.
 
 ### Build and install yourself
 
